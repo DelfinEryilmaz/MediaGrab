@@ -1,0 +1,4 @@
+{
+    // Puts all compiled classes into bin
+    "java.project.outputPath": "bin"
+}
