@@ -1,109 +1,134 @@
-import java.awt.BorderLayout;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import javax.swing.JButton;
-import javax.swing.JFileChooser;
-import javax.swing.JFrame;
-import javax.swing.JPanel;
-import javax.swing.JProgressBar;
-import javax.swing.JTextField;
-import javax.swing.event.ChangeEvent;
-import javax.swing.event.ChangeListener;
+import java.awt.*;
+import java.io.File;
+import javax.swing.*;
 
-/**
- * MediaGrabGUI class is the main GUI class for the application MediaGrab.
- * Author: Delfin Eryılmaz
- * Date:
- */
 public class MediaGrabGUI extends JFrame {
-    public static void main(String[] args) {
-        JFrame frame = new MediaGrabGUI();
-    }
+    
+    private Downloader downloader;
+    private DownloadManager processManager;
+    private File selectedDownloadFolder;
 
-    private static final int FRAME_WIDTH = 500;
-    private static final int FRAME_HEIGHT = 300;
-    private JPanel innerPanel;
     private JTextField urlField;
     private JProgressBar progressBar;
-    private FileChooserFrame fileChooserFrame;
-    private JFileChooser fileChooser;
+    private JTextArea logArea;
     private JButton settingsButton;
+    private JButton mp3Btn;
+    private JButton mp4Btn;
 
-    /**
-     * Constructor method to initialize the main app.
-     */
     public MediaGrabGUI() {
-        this.setSize(FRAME_WIDTH, FRAME_HEIGHT);
+        try {
+            this.downloader = new Downloader();
+            this.processManager = new DownloadManager(this.downloader);
+            // Default to user's Downloads folder
+            this.selectedDownloadFolder = new File(System.getProperty("user.home"), "Downloads");
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Setup Error: " + e.getMessage());
+        }
+
+        setTitle("MediaGrab");
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setSize(550, 400);
         initialize();
-   
-        this.setTitle("MediaGrab");
-        this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        this.setVisible(true);
+        setLocationRelativeTo(null);
+        setVisible(true);
     }
 
     public void initialize() {
-        innerPanel = new JPanel();
+        setLayout(new GridBagLayout());
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(8, 8, 8, 8); 
+
+        // 1. Settings Button (Top Right Corner)
+        settingsButton = new JButton("⚙"); 
+        gbc.gridx = 1;
+        gbc.gridy = 0;
+        gbc.weightx = 0;
+        gbc.anchor = GridBagConstraints.NORTHEAST;
+        gbc.fill = GridBagConstraints.NONE;
+        add(settingsButton, gbc);
+
+        // 2. URL Field (Center-Left)
         urlField = new JTextField("Enter the URL");
-        innerPanel.add(urlField);
-        fileChooserFrame = new FileChooserFrame();
-        createProgressBar();
-        createSettingsButton();
+        gbc.gridx = 0;
+        gbc.gridy = 0;
+        gbc.weightx = 1.0;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.anchor = GridBagConstraints.WEST;
+        add(urlField, gbc);
 
-        this.add(innerPanel);
-    }
+        // 3. Button Panel (MP3 / MP4)
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 0));
+        mp3Btn = new JButton("Download MP3");
+        mp4Btn = new JButton("Download MP4");
+        buttonPanel.add(mp3Btn);
+        buttonPanel.add(mp4Btn);
+        
+        gbc.gridx = 0;
+        gbc.gridy = 1;
+        gbc.gridwidth = 2; // Span across both columns
+        gbc.weightx = 1.0;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        add(buttonPanel, gbc);
 
-    /**
-     * Creates progress bar and attachs listener to it.
-     */
-    public void createProgressBar() {
+        // 4. Progress Bar
         progressBar = new JProgressBar();
+        progressBar.setStringPainted(true);
+        gbc.gridy = 2;
+        add(progressBar, gbc);
 
-        /**
-         * Custom Listener class to be attached to the progress bar.
-         */
-        class ProgressBarListener implements ChangeListener {
+        // 5. Log Area (Expansion Zone)
+        logArea = new JTextArea(10, 30);
+        logArea.setEditable(false);
+        logArea.setFont(new Font("Monospaced", Font.PLAIN, 12));
+        JScrollPane scrollPane = new JScrollPane(logArea);
+        
+        gbc.gridy = 3;
+        gbc.weighty = 1.0; // Grows as window resizes
+        gbc.fill = GridBagConstraints.BOTH;
+        add(scrollPane, gbc);
 
-            @Override
-            public void stateChanged(ChangeEvent e) {
-                progressBar.setValue(10);
-            }
+        // --- Event Listeners ---
+
+        // Settings Button using Dialog
+        settingsButton.addActionListener(e -> openFolderDialog());
+
+        mp3Btn.addActionListener(e -> startDownload(DownloadManager.Type.MP3));
+        mp4Btn.addActionListener(e -> startDownload(DownloadManager.Type.MP4));
+    }
+
+    private void openFolderDialog() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Select Download Directory");
+        
+        // CRITICAL: Set to select folders only
+        chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+        
+        // Pre-select current folder if it exists
+        if (selectedDownloadFolder != null) {
+            chooser.setCurrentDirectory(selectedDownloadFolder);
         }
 
-        // Create listener and attach it
-        ChangeListener l = new ProgressBarListener();
-        progressBar.addChangeListener(l);
+        // Show the dialog modally (blocks input to the main window until closed)
+        int result = chooser.showOpenDialog(this);
 
-        innerPanel.add(progressBar);
-    }
-
-    public void createSettingsButton() {
-        settingsButton = new JButton("S");
-
-        class ButtonListener implements ActionListener {
-
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                fileChooserFrame.setVisible(true);
-            }   
+        if (result == JFileChooser.APPROVE_OPTION) {
+            selectedDownloadFolder = chooser.getSelectedFile();
+            logArea.append("System: Output folder changed to: " + selectedDownloadFolder.getAbsolutePath() + "\n");
         }
-        ActionListener l = new ButtonListener();
-        settingsButton.addActionListener(l);
-
-        innerPanel.add(settingsButton);
     }
 
-    public class FileChooserFrame extends JFrame {
-        public FileChooserFrame() {
-            this.setSize(FRAME_WIDTH, FRAME_HEIGHT);
-            this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-
-            JFileChooser fileChooser = new JFileChooser();
-            fileChooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
-            this.add(BorderLayout.CENTER, new JFileChooser());
-        } 
+    private void startDownload(DownloadManager.Type type) {
+        String url = urlField.getText().trim();
+        if (!url.isEmpty() && !url.equals("Enter the URL")) {
+            logArea.append("System: Starting " + type + " download...\n");
+            // Note: You should pass selectedDownloadFolder to your download logic
+            processManager.submitTask(url, type, logArea);
+        } else {
+            logArea.append("System: Please enter a valid URL first.\n");
+        }
     }
 
-    private void savePreferences() {
-
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(MediaGrabGUI::new);
     }
 }
