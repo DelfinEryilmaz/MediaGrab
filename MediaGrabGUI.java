@@ -3,7 +3,7 @@ import java.io.File;
 import javax.swing.*;
 
 public class MediaGrabGUI extends JFrame {
-    
+    private static final int HEIGHT = 600, WIDTH = 800;
     private Downloader downloader;
     private DownloadManager processManager;
     private File selectedDownloadFolder;
@@ -27,7 +27,7 @@ public class MediaGrabGUI extends JFrame {
 
         setTitle("MediaGrab");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(550, 400);
+        setSize(WIDTH, HEIGHT);
         initialize();
         setLocationRelativeTo(null);
         setVisible(true);
@@ -122,7 +122,7 @@ public class MediaGrabGUI extends JFrame {
         if (!url.isEmpty() && !url.equals("Enter the URL")) {
             logArea.append("System: Starting " + type + " download...\n");
             // Note: You should pass selectedDownloadFolder to your download logic
-            processManager.submitTask(url, type, logArea);
+            processManager.submitTask(url, type, logArea, progressBar);
         } else {
             logArea.append("System: Please enter a valid URL first.\n");
         }

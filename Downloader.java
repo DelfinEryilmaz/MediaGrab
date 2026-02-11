@@ -9,6 +9,7 @@ import java.util.function.Consumer;
 /**
  * Downloader class is responsible for finding and running the compatible binary path
  * according to the user's OS. If the Yt-Dlp library is not up to date, updates it. It is called from UI.
+ * It handles the connection between the yt-dlp library and the app.
  * Author: Delfin Eryılmaz
  * Date:
  */
@@ -18,6 +19,7 @@ public class Downloader {
 
     public Downloader() throws Exception {
         resolveBinaryPath();
+        updateBinary(binaryPath);
     }
 
     /**
@@ -34,6 +36,30 @@ public class Downloader {
         } else {
             System.err.println("Unsupported OS");
             throw new Exception("Unsupported OS.");
+        }
+    }
+
+    /**
+     * Updates the yt-dlp library if it is not up-to-date.
+     * @param binaryPath
+     */
+    private static void updateBinary(Path binaryPath) {
+        System.out.println("Checking for yt-dlp updates...");
+        try {
+            // Using absolute path to be 100% sure
+            ProcessBuilder pb = new ProcessBuilder(binaryPath.toAbsolutePath().toString(), "-U");
+            pb.redirectErrorStream(true);
+            Process p = pb.start();
+            
+            try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+                String line;
+                while ((line = r.readLine()) != null) {
+                    System.out.println("[Update] " + line);
+                }
+            }
+            p.waitFor();
+        } catch (Exception e) {
+            System.err.println("Auto-update failed: " + e.getMessage());
         }
     }
 

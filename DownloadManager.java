@@ -25,7 +25,7 @@ public class DownloadManager {
      * @param type
      * @param outputLog
      */
-    public void submitTask(String url, Type type, JTextArea outputLog) {
+    public void submitTask(String url, Type type, JTextArea outputLog, JProgressBar progressBar) {
 
         SwingWorker<Void, String> worker = new SwingWorker<>() {
             @Override
@@ -51,6 +51,20 @@ public class DownloadManager {
             protected void process(List<String> chunks) {
                 for (String line : chunks) {
                     outputLog.append(line + "\n");
+
+                    if (line.contains("[download]") && line.contains("%")) {
+                        try {
+                            // Extract the line to get the first half which contains the progress information
+                            // The structure ->   32.23% so to convert double we should acquire the last blank space before the % 
+                            String percentStr = line.split("%")[0];
+                            percentStr = percentStr.substring(percentStr.lastIndexOf(" ") + 1);
+                            
+                            double percent = Double.parseDouble(percentStr);
+                            progressBar.setValue((int) percent);
+                        } catch (Exception e) {
+                            // Skip if the line format is weird (like at the very start)
+                        }
+                    }
                 }
             }
 
