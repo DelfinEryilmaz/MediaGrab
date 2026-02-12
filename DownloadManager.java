@@ -1,6 +1,7 @@
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.prefs.Preferences;
 import javax.swing.*;
 
 /**
@@ -17,12 +18,17 @@ public class DownloadManager {
     private static final ExecutorService service = Executors.newFixedThreadPool(coreCount);
     private final Downloader downloader; 
 
+    // Get user specific preferences
+    private final Preferences prefs = Preferences.userNodeForPackage(MediaGrabGUI.class);
+    private String outputFilePath;
+
     /**
      * DownloadManager 
      * @param downloader
      */
     public DownloadManager() throws Exception{
-        this.downloader = new Downloader();
+        loadOutputFilePath();
+        this.downloader = new Downloader(outputFilePath);
     }
 
     /**
@@ -89,5 +95,28 @@ public class DownloadManager {
                 e.printStackTrace();
             }
         });
+    }
+
+    /**
+     * Saves the preferences of the output file path.
+     * @param outputFilePath
+     */
+    public void savePreferences(String outputFilePath) {
+        this.outputFilePath = outputFilePath;
+        downloader.setOutputFilePath(outputFilePath);
+        prefs.put("download_file_path", outputFilePath);
+    }
+
+    /**
+     * Loads existing preference for the output file.
+     * @return the absolute path of the output file.
+     */
+    private void loadOutputFilePath() {
+        try {
+            // If there is no key like this, it will return the Downloads as the deafult destination file.
+            this.outputFilePath = prefs.get("download_file_path", System.getProperty("user.home") + "/Downloads");
+        } catch (Exception e) {
+            System.err.println(e.getMessage());
+        }
     }
 }

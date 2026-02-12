@@ -2,12 +2,16 @@ import java.awt.*;
 import java.io.File;
 import javax.swing.*;
 import com.formdev.flatlaf.FlatLightLaf;
+import java.util.prefs.Preferences;
 
+/**
+ * Author: Delfin Eryılmaz 
+ * Date:
+ */
 public class MediaGrabGUI extends JFrame {
     private static final int HEIGHT = 600, WIDTH = 800;
-    private Downloader downloader;
-    private DownloadManager processManager;
-    private File selectedDownloadFolder;
+    private DownloadManager downloadManager;
+    private File outputFolder;
 
     private JTextField urlField;
     private JProgressBar progressBar;
@@ -18,9 +22,11 @@ public class MediaGrabGUI extends JFrame {
 
     public MediaGrabGUI() {
         try {
-            this.processManager = new DownloadManager();
-            // Default to user's Downloads folder
-            this.selectedDownloadFolder = new File(System.getProperty("user.home"), "Downloads");
+            // Get the last selected destination folder
+            this.downloadManager = new DownloadManager();
+
+        } catch (SecurityException e) {
+            JOptionPane.showMessageDialog(this, "Setup Error: " + e.getMessage());
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this, "Setup Error: " + e.getMessage());
         }
@@ -104,16 +110,17 @@ public class MediaGrabGUI extends JFrame {
         chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
         
         // Pre-select current folder if it exists
-        if (selectedDownloadFolder != null) {
-            chooser.setCurrentDirectory(selectedDownloadFolder);
+        if (outputFolder != null) {
+            chooser.setCurrentDirectory(outputFolder);
         }
 
         // Show the dialog modally (blocks input to the main window until closed)
         int result = chooser.showOpenDialog(this);
 
         if (result == JFileChooser.APPROVE_OPTION) {
-            selectedDownloadFolder = chooser.getSelectedFile();
-            logArea.append("System: Output folder changed to: " + selectedDownloadFolder.getAbsolutePath() + "\n");
+            outputFolder = chooser.getSelectedFile();
+            savePreferences(outputFolder.getAbsolutePath());
+            logArea.append("System: Output folder changed to: " + outputFolder.getAbsolutePath() + "\n");
         }
     }
 
@@ -122,15 +129,27 @@ public class MediaGrabGUI extends JFrame {
         if (!url.isEmpty() && !url.equals("Enter the URL")) {
             logArea.append("System: Starting " + type + " download...\n");
             // Note: You should pass selectedDownloadFolder to your download logic
-            processManager.submitTask(url, type, logArea, progressBar);
+            downloadManager.submitTask(url, type, logArea, progressBar);
         } else {
             logArea.append("System: Please enter a valid URL first.\n");
         }
     }
 
+    /**
+     * Saves the preferences for the output folder for the app.
+     * After the folder is selected, it is executed.
+     */
+    private void savePreferences(String pathOfOutputDestination) {
+        try {
+            downloadManager.savePreferences(pathOfOutputDestination);
+        } catch(Exception e) {
+            System.err.println(e.getMessage());
+        }
+    }
+
     public static void main(String[] args) {
         try {
-            // This one line changes EVERYTHING: buttons, logArea, and the FileChooser
+            // Use the FlatLight library for the UI
             UIManager.setLookAndFeel(new FlatLightLaf());
         } catch (Exception e) {
             System.err.println("Failed to initialize LaF");

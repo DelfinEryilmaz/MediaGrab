@@ -16,8 +16,10 @@ import java.util.function.Consumer;
 public class Downloader {
     private String workingDir;
     private Path binaryPath;
+    private String outputFilePath;
 
-    public Downloader() throws Exception {
+    public Downloader(String outputFilePath) throws Exception {
+        this.outputFilePath = outputFilePath;
         resolveBinaryPath();
         updateBinary(binaryPath);
     }
@@ -66,13 +68,13 @@ public class Downloader {
     /**
      * Download logic for both MP3 and MP4.
      */
-    public void download(String url, DownloadManager.Type type, Consumer<String> logger) throws IOException, InterruptedException{
+    public void download(String url, DownloadManager.Type type,  Consumer<String> logger) throws IOException, InterruptedException{
         String outputPath;
         ProcessBuilder pb;
 
         switch (type) {
             case DownloadManager.Type.MP3:
-                outputPath = System.getProperty("user.home") + File.separator + "Downloads" + File.separator + "MediaGrab" + File.separator + "MP3s" + File.separator + "%(title)s.%(ext)s";
+                outputPath = outputFilePath + File.separator + "MediaGrab" + File.separator + "MP3s" + File.separator + "%(title)s.%(ext)s";
                 pb = new ProcessBuilder(
                     binaryPath.toAbsolutePath().toString(),
                     "-x",
@@ -85,7 +87,7 @@ public class Downloader {
                 break;
 
             case DownloadManager.Type.MP4:
-                outputPath = System.getProperty("user.home") + File.separator + "Downloads" + File.separator + "MediaGrab" + File.separator + "MP4s" + File.separator + "%(title)s.%(ext)s";
+                outputPath = outputFilePath + File.separator + "MediaGrab" + File.separator + "MP4s" + File.separator + "%(title)s.%(ext)s";
                 pb = new ProcessBuilder(
                     binaryPath.toAbsolutePath().toString(),
                     "-f", "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
@@ -109,5 +111,30 @@ public class Downloader {
             }
         }
         p.waitFor();
+    }
+
+    // Getters and Setters
+    public String getWorkingDir() {
+        return workingDir;
+    }
+
+    public void setWorkingDir(String workingDir) {
+        this.workingDir = workingDir;
+    }
+
+    public Path getBinaryPath() {
+        return binaryPath;
+    }
+
+    public void setBinaryPath(Path binaryPath) {
+        this.binaryPath = binaryPath;
+    }
+
+    public String getOutputFilePath() {
+        return outputFilePath;
+    }
+
+    public void setOutputFilePath(String outputFilePath) {
+        this.outputFilePath = outputFilePath;
     }
 }
