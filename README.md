@@ -39,6 +39,7 @@ MediaGrab/
 │   ├── DownloadManager.java# Thread and Process Management
 │   └── Downloader.java    # yt-dlp logic
 └── README.md
+```
 
 ## 🔧 Installation & Setup
 
