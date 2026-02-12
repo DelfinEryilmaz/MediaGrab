@@ -3,20 +3,26 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import javax.swing.*;
 
+/**
+ * DownloadManager class is the class handles the processes and download tasks while
+ * using the Downloader class, managing the processes.
+ * Author: Delfin Eryılmaz
+ * Date:
+ */
 public class DownloadManager {
     public enum Type { MP3, MP4 }
     
-    // Your core-based thread pool
+    // Core based, fixed thread pool
     private static final int coreCount = Runtime.getRuntime().availableProcessors();
     private static final ExecutorService service = Executors.newFixedThreadPool(coreCount);
-    private final Downloader downloader; // The class containing the yt-dlp logic
+    private final Downloader downloader; 
 
     /**
      * DownloadManager 
      * @param downloader
      */
-    public DownloadManager(Downloader downloader) {
-        this.downloader = downloader;
+    public DownloadManager() throws Exception{
+        this.downloader = new Downloader();
     }
 
     /**

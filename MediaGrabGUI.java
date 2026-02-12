@@ -17,8 +17,7 @@ public class MediaGrabGUI extends JFrame {
 
     public MediaGrabGUI() {
         try {
-            this.downloader = new Downloader();
-            this.processManager = new DownloadManager(this.downloader);
+            this.processManager = new DownloadManager();
             // Default to user's Downloads folder
             this.selectedDownloadFolder = new File(System.getProperty("user.home"), "Downloads");
         } catch (Exception e) {
