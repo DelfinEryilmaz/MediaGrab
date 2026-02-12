@@ -1,6 +1,7 @@
 import java.awt.*;
 import java.io.File;
 import javax.swing.*;
+import com.formdev.flatlaf.FlatLightLaf;
 
 public class MediaGrabGUI extends JFrame {
     private static final int HEIGHT = 600, WIDTH = 800;
@@ -128,6 +129,12 @@ public class MediaGrabGUI extends JFrame {
     }
 
     public static void main(String[] args) {
+        try {
+            // This one line changes EVERYTHING: buttons, logArea, and the FileChooser
+            UIManager.setLookAndFeel(new FlatLightLaf());
+        } catch (Exception e) {
+            System.err.println("Failed to initialize LaF");
+        }
         SwingUtilities.invokeLater(MediaGrabGUI::new);
     }
 }
