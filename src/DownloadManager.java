@@ -104,7 +104,14 @@ public class DownloadManager {
     public void savePreferences(String outputFilePath) {
         this.outputFilePath = outputFilePath;
         downloader.setOutputFilePath(outputFilePath);
+
         prefs.put("download_file_path", outputFilePath);
+        try {
+            // Forces the OS to save the data right now
+            prefs.flush(); 
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     /**

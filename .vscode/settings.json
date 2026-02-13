@@ -1,14 +1,6 @@
 {
-    // Puts all compiled classes into bin
     "java.project.outputPath": "bin",
-    "java.project.referencedLibraries": {
-        "include": [
-            "lib/**/*.jar",
-            "c:\\Users\\hbery\\Downloads\\flatlaf-demo-3.7.jar",
-            "c:\\Users\\hbery\\Downloads\\flatlaf-3.7.jar"
-        ],
-        "exclude": [
-            "lib/flatlaf-demo-3.7.jar"
-        ]
-    }
+    "java.project.referencedLibraries": [
+        "lib/*.jar"
+    ]
 }

@@ -1,10 +1,10 @@
 import java.awt.*;
 import java.io.File;
 import javax.swing.*;
-import com.formdev.flatlaf.FlatLightLaf;
-import java.util.prefs.Preferences;
 
 /**
+ * MediaGrabGui class is the main class of the UI part of the application.
+ * It transfer the user inputs to the DownloadManager class to handle the process.
  * Author: Delfin Eryılmaz 
  * Date:
  */
@@ -14,6 +14,7 @@ public class MediaGrabGUI extends JFrame {
     private File outputFolder;
 
     private JTextField urlField;
+    private JPanel downloadPanel;
     private JProgressBar progressBar;
     private JTextArea logArea;
     private JButton settingsButton;
@@ -124,20 +125,24 @@ public class MediaGrabGUI extends JFrame {
         }
     }
 
+    /**
+     * Starts the download process
+     * @param type
+     */
     private void startDownload(DownloadManager.Type type) {
         String url = urlField.getText().trim();
         if (!url.isEmpty() && !url.equals("Enter the URL")) {
             logArea.append("System: Starting " + type + " download...\n");
-            // Note: You should pass selectedDownloadFolder to your download logic
             downloadManager.submitTask(url, type, logArea, progressBar);
         } else {
-            logArea.append("System: Please enter a valid URL first.\n");
+            JOptionPane.showMessageDialog(this, "Please enter a valid URL.");
         }
     }
 
     /**
      * Saves the preferences for the output folder for the app.
      * After the folder is selected, it is executed.
+     * @param pathOfOutputDestination
      */
     private void savePreferences(String pathOfOutputDestination) {
         try {
@@ -145,15 +150,5 @@ public class MediaGrabGUI extends JFrame {
         } catch(Exception e) {
             System.err.println(e.getMessage());
         }
-    }
-
-    public static void main(String[] args) {
-        try {
-            // Use the FlatLight library for the UI
-            UIManager.setLookAndFeel(new FlatLightLaf());
-        } catch (Exception e) {
-            System.err.println("Failed to initialize LaF");
-        }
-        SwingUtilities.invokeLater(MediaGrabGUI::new);
     }
 }
