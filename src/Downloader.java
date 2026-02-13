@@ -4,6 +4,9 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -56,6 +59,9 @@ public class Downloader {
             try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
                 String line;
                 while ((line = r.readLine()) != null) {
+                    if (line.contains("Failed to decrypt with DPAPI") || line.contains("Could not copy Chrome cookie")) {
+                        throw new IOException("BROWSER_SECURITY_LOCK");
+                    }
                     System.out.println("[Update] " + line);
                 }
             }
@@ -70,36 +76,28 @@ public class Downloader {
      */
     public void download(String url, DownloadManager.Type type,  Consumer<String> logger) throws IOException, InterruptedException{
         String outputPath;
-        ProcessBuilder pb;
+        List<String> command = new ArrayList<>();
+        Path cookiesPath = Paths.get(workingDir, "lib", "www.youtube.com_cookies.txt");
+        command.add(binaryPath.toAbsolutePath().toString());
+        command.add("--cookies");
+        command.add(cookiesPath.toAbsolutePath().toString());
 
-        switch (type) {
-            case DownloadManager.Type.MP3:
-                outputPath = outputFilePath + File.separator + "MediaGrab" + File.separator + "MP3s" + File.separator + "%(title)s.%(ext)s";
-                pb = new ProcessBuilder(
-                    binaryPath.toAbsolutePath().toString(),
-                    "-x",
-                    "--audio-format", "mp3",
-                    "--audio-quality", "0",
-                    "--extractor-args", "youtube:player_client=default,-android_sdkless",
-                    "-o", outputPath,
-                    url
-                );
-                break;
-
-            case DownloadManager.Type.MP4:
-                outputPath = outputFilePath + File.separator + "MediaGrab" + File.separator + "MP4s" + File.separator + "%(title)s.%(ext)s";
-                pb = new ProcessBuilder(
-                    binaryPath.toAbsolutePath().toString(),
-                    "-f", "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
-                    "--extractor-args", "youtube:player_client=default,-android_sdkless",
-                    "-o", outputPath, 
-                    url
-                );
-                break;
-            default:
-                throw new AssertionError();
+        // --- ADD THESE COMPATIBILITY FLAGS ---
+        // This tells YouTube to use the "Web" client which is easier for yt-dlp to solve
+        command.add("--extractor-args");
+        command.add("youtube:player_client=web");
+        
+        if (type == DownloadManager.Type.MP3) {
+            outputPath = outputFilePath + File.separator + "MediaGrab" + File.separator + "MP3s" + File.separator + "%(title)s.%(ext)s";
+            // Use -f "ba" to find the best audio before extracting
+            command.addAll(Arrays.asList("-f", "ba/b", "-x", "--audio-format", "mp3", "--audio-quality", "0", "-o", outputPath, url));
+        } else {
+            outputPath = outputFilePath + File.separator + "MediaGrab" + File.separator + "MP4s" + File.separator + "%(title)s.%(ext)s";
+            // Use a very compatible format selector
+            command.addAll(Arrays.asList("-f", "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best", "-o", outputPath, url));
         }
 
+        ProcessBuilder pb = new ProcessBuilder(command);
         pb.redirectErrorStream(true);
         Process p = pb.start();
 

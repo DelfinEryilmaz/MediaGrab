@@ -1,3 +1,6 @@
+import java.awt.Component;
+import java.awt.Container;
+import java.io.File;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -37,7 +40,11 @@ public class DownloadManager {
      * @param type
      * @param outputLog
      */
-    public void submitTask(String url, Type type, JTextArea outputLog, JProgressBar progressBar) {
+    public void submitTask(String url, Type type, JTextArea outputLog, JPanel barContainer, JPanel parentContainer) {
+
+        // Getting the elements in the container
+        JLabel titleLabel = (JLabel) findComponent(barContainer, "titleLabel");
+        JProgressBar progressBar = (JProgressBar) findComponent(barContainer, "progressBar");
 
         SwingWorker<Void, String> worker = new SwingWorker<>() {
             @Override
@@ -64,8 +71,15 @@ public class DownloadManager {
                 for (String line : chunks) {
                     outputLog.append(line + "\n");
 
+                    // Setting the name for the progress bar according to what it downloads
+                    if (line.contains("[download] Destination:") && titleLabel != null) {
+                        String fileName = line.substring(line.lastIndexOf(File.separator) + 1);
+                        titleLabel.setText(fileName);
+                    }
+
                     if (line.contains("[download]") && line.contains("%")) {
                         try {
+
                             // Extract the line to get the first half which contains the progress information
                             // The structure ->   32.23% so to convert double we should acquire the last blank space before the % 
                             String percentStr = line.split("%")[0];
@@ -82,6 +96,16 @@ public class DownloadManager {
 
             @Override
             protected void done() {
+                // Marking the label as finished
+                if (titleLabel != null) titleLabel.setText("✓ " + titleLabel.getText());
+
+                // Setting a timer to delete the progress bar after ten seconds to prevent accumilation
+                new Timer(10000, e -> {
+                    parentContainer.remove(barContainer);
+                    parentContainer.revalidate();
+                    parentContainer.repaint();
+                }).start();
+
                 outputLog.append("--- Task Finished ---\n");
             }
         };
@@ -125,5 +149,18 @@ public class DownloadManager {
         } catch (Exception e) {
             System.err.println(e.getMessage());
         }
+    }
+
+    /**
+     * Helper method to find components in a container.
+     * @param container
+     * @param name
+     * @return the component found.
+     */
+    private Component findComponent(Container container, String name) {
+        for (Component c : container.getComponents()) {
+            if (name.equals(c.getName())) return c;
+        }
+        return null;
     }
 }

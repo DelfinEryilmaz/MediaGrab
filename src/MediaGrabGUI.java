@@ -15,7 +15,6 @@ public class MediaGrabGUI extends JFrame {
 
     private JTextField urlField;
     private JPanel downloadPanel;
-    private JProgressBar progressBar;
     private JTextArea logArea;
     private JButton settingsButton;
     private JButton mp3Btn;
@@ -77,11 +76,15 @@ public class MediaGrabGUI extends JFrame {
         gbc.fill = GridBagConstraints.HORIZONTAL;
         add(buttonPanel, gbc);
 
-        // 4. Progress Bar
-        progressBar = new JProgressBar();
-        progressBar.setStringPainted(true);
+        downloadPanel = new JPanel();
+        downloadPanel.setLayout(new BoxLayout(downloadPanel, BoxLayout.Y_AXIS)); // Stack tasks vertically
+        JScrollPane taskScroll = new JScrollPane(downloadPanel);
+        taskScroll.setPreferredSize(new Dimension(WIDTH, 200));
+
         gbc.gridy = 2;
-        add(progressBar, gbc);
+        gbc.weighty = 0.5; // Give it some space
+        gbc.fill = GridBagConstraints.BOTH;
+        add(taskScroll, gbc);
 
         // 5. Log Area (Expansion Zone)
         logArea = new JTextArea(10, 30);
@@ -94,13 +97,36 @@ public class MediaGrabGUI extends JFrame {
         gbc.fill = GridBagConstraints.BOTH;
         add(scrollPane, gbc);
 
-        // --- Event Listeners ---
-
-        // Settings Button using Dialog
+        // Attach ActionListeners
         settingsButton.addActionListener(e -> openFolderDialog());
-
         mp3Btn.addActionListener(e -> startDownload(DownloadManager.Type.MP3));
         mp4Btn.addActionListener(e -> startDownload(DownloadManager.Type.MP4));
+    }
+
+    private JPanel createProgressBarAndAppend() {
+        String url = urlField.getText().trim();
+        if (url.isEmpty() || url.equals("Enter the URL")) return null;
+
+        // Create the "Task Card"
+        JPanel taskContainer = new JPanel(new BorderLayout(5, 2));
+        taskContainer.setMaximumSize(new Dimension(Integer.MAX_VALUE, 60));
+        taskContainer.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+        JLabel titleLabel = new JLabel("Connecting...");
+        // Tagging for easy accessing in the Download Manager
+        titleLabel.setName("titleLabel"); 
+
+        JProgressBar bar = new JProgressBar(0, 100);
+        bar.setStringPainted(true);
+        // Tagging to access
+        bar.setName("progressBar"); 
+
+        taskContainer.add(titleLabel, BorderLayout.NORTH);
+        taskContainer.add(bar, BorderLayout.CENTER);
+
+        downloadPanel.add(taskContainer);
+        downloadPanel.revalidate();
+        return taskContainer;
     }
 
     private void openFolderDialog() {
@@ -126,14 +152,14 @@ public class MediaGrabGUI extends JFrame {
     }
 
     /**
-     * Starts the download process
-     * @param type
+     * Starts the download process and creates the progress bars.
+     * @param type download process' type.
      */
     private void startDownload(DownloadManager.Type type) {
         String url = urlField.getText().trim();
-        if (!url.isEmpty() && !url.equals("Enter the URL")) {
-            logArea.append("System: Starting " + type + " download...\n");
-            downloadManager.submitTask(url, type, logArea, progressBar);
+        JPanel taskContainer = null;
+        if ((taskContainer = createProgressBarAndAppend()) != null) {
+            downloadManager.submitTask(url, type, logArea, taskContainer, downloadPanel);
         } else {
             JOptionPane.showMessageDialog(this, "Please enter a valid URL.");
         }
