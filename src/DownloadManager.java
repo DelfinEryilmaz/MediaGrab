@@ -4,6 +4,7 @@ import java.io.File;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Semaphore;
 import java.util.prefs.Preferences;
 import javax.swing.*;
 
@@ -19,6 +20,26 @@ public class DownloadManager {
     // Core based, fixed thread pool
     private static final int coreCount = Runtime.getRuntime().availableProcessors();
     private static final ExecutorService service = Executors.newFixedThreadPool(coreCount);
+
+    /*
+     * IMPORTANT FIX: the ExecutorService above does NOT actually limit how many
+     * yt-dlp/ffmpeg downloads run at the same time, even though that was the
+     * original intent ("core based, fixed thread pool"). Here's why:
+     * SwingWorker.execute() doesn't block -- it just hands the real work off to
+     * Swing's OWN internal worker thread pool (which defaults to 10 threads) and
+     * returns almost immediately. So submitting `() -> worker.execute()` into our
+     * pool completes in a few microseconds regardless of how long the download
+     * actually takes -- our pool never stays "busy" during the real work, so it
+     * was never actually throttling anything.
+     *
+     * A Semaphore sized to the CPU core count, acquired/released around the
+     * actual download call (see submitTask below), gives us the real bounded
+     * concurrency the original code was trying to achieve -- e.g. avoiding 20
+     * simultaneous yt-dlp/ffmpeg processes hammering YouTube at once, which is
+     * also one more thing that can look like bot-like traffic.
+     */
+    private static final Semaphore concurrencyLimiter = new Semaphore(coreCount);
+
     private final Downloader downloader; 
 
     // Get user specific preferences
@@ -47,6 +68,10 @@ public class DownloadManager {
         JProgressBar progressBar = (JProgressBar) findComponent(barContainer, "progressBar");
 
         SwingWorker<Void, String> worker = new SwingWorker<>() {
+            // Tracks whether the download actually succeeded, so done() can show
+            // an honest status instead of always marking a checkmark. 
+            private volatile boolean succeeded = false;
+
             @Override
             protected Void doInBackground() throws Exception {
                 /** 
@@ -55,13 +80,31 @@ public class DownloadManager {
                  * it is thread safe process of Publish -> Process -> UI
                  */
                 publish("Queuing: " + url);
-                
-                // Execute downloader commands
+
+                // --- REAL CONCURRENCY LIMIT ---
+                // Block here (not on the EDT -- doInBackground already runs off the
+                // EDT via Swing's own worker pool) until a "slot" is free, so we
+                // never have more than `coreCount` yt-dlp/ffmpeg processes running
+                // at the same time. See the field comment above for why the old
+                // ExecutorService wrapping didn't actually achieve this.
+                concurrencyLimiter.acquire();
                 try {
-                    // Pass the publish method to update UI (passing without calling it)
-                    downloader.download(url, type, this::publish);
-                } catch (Exception e) {
-                    System.err.println(e.getCause());
+                    // Execute downloader commands
+                    try {
+                        // Pass the publish method to update UI (passing without calling it)
+                        downloader.download(url, type, this::publish);
+                        succeeded = true;
+                    } catch (Exception e) {
+                        // Surface the failure into the visible log instead of only
+                        // printing to stderr, so the user actually sees why a
+                        // download failed (bot detection, bad URL, network error...).
+                        publish("ERROR: " + e.getMessage());
+                        System.err.println(e.getMessage());
+                    }
+                } finally {
+                    // Always release the permit, even if download() threw, so a
+                    // failed task doesn't permanently eat one of our concurrency slots.
+                    concurrencyLimiter.release();
                 }
                 return null;
             }
@@ -96,8 +139,13 @@ public class DownloadManager {
 
             @Override
             protected void done() {
-                // Marking the label as finished
-                if (titleLabel != null) titleLabel.setText("✓ " + titleLabel.getText());
+                // Marking the label as finished -- now honest about success vs.
+                // failure (previously this always showed a checkmark, even when
+                // downloader.download() had thrown an exception).
+                if (titleLabel != null) {
+                    String prefix = succeeded ? "✓ " : "✗ ";
+                    titleLabel.setText(prefix + titleLabel.getText());
+                }
 
                 // Setting a timer to delete the progress bar after ten seconds to prevent accumilation
                 new Timer(10000, e -> {

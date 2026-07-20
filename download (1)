@@ -1,0 +1,25 @@
+# --- Build output ---
+# Compiled .class files shouldn't live in git; they're regenerated from src/
+# every time you build. Keeping them tracked just causes stale-binary drift
+# and noisy diffs whenever anyone rebuilds.
+/bin/
+
+# --- OS clutter ---
+.DS_Store
+Thumbs.db
+
+# --- SENSITIVE: YouTube session cookies ---
+# This file is effectively a login credential (a valid YouTube session).
+# It must never be committed -- if it's already in git history from a
+# previous commit, add/ignoring it here is NOT enough on its own: that
+# session should be treated as compromised (sign out / rotate it), and the
+# file should be scrubbed from git history with a tool like `git filter-repo`
+# or the BFG Repo-Cleaner, since `git rm` alone leaves it recoverable in
+# every prior commit.
+lib/www.youtube.com_cookies.txt
+
+# --- IDE-local settings ---
+# .vscode/settings.json here is fine to keep if it's shared/project-level
+# config, but per-user editor state generally shouldn't be tracked either.
+# Uncomment if your .vscode folder ends up holding personal preferences:
+# .vscode/
