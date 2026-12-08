@@ -11,6 +11,18 @@ MediaGrab is a modern, cross-platform desktop application built in Java that all
 * **Persistent Settings**: Remembers your preferred download directory between sessions using the Java Preferences API.
 * **Modern UI**: Styled with **FlatLaf** for a professional, dark-themed look and feel.
 
+## ⬇️ Download
+
+Get the installer for Windows or macOS from the [latest release](https://github.com/DelfinEryilmaz/MP3/releases/latest). No Java install needed: the runtime, yt-dlp and FFmpeg are bundled.
+
+## 📦 Building installers
+
+* **Locally:** `bash scripts/build.sh` creates a runnable app folder in `dist/`. Use `bash scripts/build.sh exe` (needs WiX) or `bash scripts/build.sh dmg` (on macOS) for installers.
+* **Releases:** pushing a tag such as `v1.0.0` runs `.github/workflows/release.yml`, which builds the Windows and macOS installers and attaches them to a GitHub Release.
+* **Website:** the landing page lives in `docs/`. Enable GitHub Pages with source "main branch / docs".
+
+Per-user data (the self-updating yt-dlp copy and the optional `cookies.txt`) is stored in `%APPDATA%\MediaGrab` on Windows and in `~/Library/Application Support/MediaGrab` on macOS.
+
 ## 🛠️ Architecture
 
 The project follows a modular design to separate concerns:

@@ -23,3 +23,5 @@ lib/www.youtube.com_cookies.txt
 # config, but per-user editor state generally shouldn't be tracked either.
 # Uncomment if your .vscode folder ends up holding personal preferences:
 # .vscode/
+build/
+dist/
