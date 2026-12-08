@@ -13,7 +13,7 @@ MediaGrab is a modern, cross-platform desktop application built in Java that all
 
 ## ⬇️ Download
 
-Get the installer for Windows or macOS from the [latest release](https://github.com/DelfinEryilmaz/MP3/releases/latest). No Java install needed: the runtime, yt-dlp and FFmpeg are bundled.
+Get the installer for Windows or macOS from the [latest release](https://github.com/DelfinEryilmaz/MediaGrab/releases/latest). No Java install needed: the runtime, yt-dlp and FFmpeg are bundled.
 
 ## 📦 Building installers
 
@@ -57,7 +57,7 @@ MediaGrab/
 
 1. **Clone the repository**:
    ```bash
-   git clone [https://github.com/DelfinEryilmaz/MP3.git](https://github.com/DelfinEryilmaz/MP3.git)
+   git clone [https://github.com/DelfinEryilmaz/MediaGrab.git](https://github.com/DelfinEryilmaz/MediaGrab.git)
 
 2. **Add Dependencies**: Add the flatlaf-3.7.jar to your IDE's referenced libraries or classpath.
 
