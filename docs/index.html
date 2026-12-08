@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MediaGrab: save YouTube audio and video to your computer</title>
+<meta name="description" content="MediaGrab is a free desktop app for Windows and macOS that saves YouTube links as MP3 or MP4 files on your own computer.">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cobalt: #2348e0;
+    --cobalt-deep: #1a37b3;
+    --paper: #f4f6fb;
+    --label: #ffd23f;
+    --ink: #0e1433;
+    --done: #2bb673;
+    --muted: #4a5277;
+    --measure: 66ch;
+    --font: "Bricolage Grotesque", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: var(--font);
+    font-size: 1.0625rem;
+    line-height: 1.55;
+    color: var(--ink);
+    background: var(--paper);
+  }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--label); outline-offset: 3px; border-radius: 4px; }
+  .wrap { width: min(1120px, 100% - 3rem); margin-inline: auto; }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    background: var(--cobalt);
+    color: #fff;
+    padding: 1.5rem 0 5rem;
+    overflow: hidden;
+  }
+  .topbar {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 4.5rem;
+  }
+  .brand { font-weight: 800; font-size: 1.25rem; letter-spacing: -0.01em; text-decoration: none; }
+  .topbar nav a { text-decoration: none; opacity: .85; margin-left: 1.5rem; }
+  .topbar nav a:hover { opacity: 1; text-decoration: underline; }
+
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 3.5rem;
+    align-items: center;
+  }
+  .hero-grid > * { min-width: 0; }
+  h1 {
+    font-size: clamp(2.75rem, 6.4vw, 5.25rem);
+    font-variation-settings: "wdth" 84, "opsz" 96;
+    font-weight: 800;
+    line-height: .98;
+    letter-spacing: -0.012em;
+    margin: 0 0 1.5rem;
+  }
+  .lede { font-size: 1.25rem; max-width: 34ch; margin: 0 0 2.25rem; opacity: .92; }
+
+  .cta {
+    display: inline-flex; align-items: center; gap: .75rem;
+    background: var(--label); color: var(--ink);
+    font-weight: 700; font-size: 1.125rem;
+    padding: 1rem 1.6rem;
+    border-radius: 999px;
+    text-decoration: none;
+    box-shadow: 0 4px 0 var(--ink);
+    transition: transform .12s, box-shadow .12s;
+  }
+  .cta:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--ink); }
+  .cta:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+  .cta svg { width: 1.2em; height: 1.2em; }
+  .alt { margin: 1.1rem 0 0; font-size: .95rem; opacity: .85; }
+  .alt a { font-weight: 600; }
+
+  /* The cassette J-card: the app's download queue, drawn as a mixtape tracklist */
+  .jcard {
+    margin: 0;
+    background: #fff;
+    color: var(--ink);
+    border-radius: 6px;
+    transform: rotate(2.2deg);
+    box-shadow: 14px 16px 0 var(--cobalt-deep);
+    overflow: hidden;
+    max-width: 470px;
+    justify-self: end;
+    width: 100%;
+  }
+  .jcard-head {
+    background: var(--label);
+    padding: 1rem 1.4rem .9rem;
+    display: flex; justify-content: space-between; align-items: baseline;
+    border-bottom: 3px solid var(--ink);
+  }
+  .jcard-head strong {
+    font-size: 1.6rem; font-weight: 800;
+    font-variation-settings: "wdth" 75;
+    letter-spacing: -0.02em;
+  }
+  .jcard-head span { font-size: .9rem; font-weight: 600; }
+  .tracks { list-style: none; margin: 0; padding: .6rem 1.4rem 1.2rem; }
+  .tracks li {
+    display: grid;
+    grid-template-columns: 1.6rem minmax(0, 1fr) auto;
+    column-gap: .6rem;
+    align-items: baseline;
+    padding: .7rem 0 .8rem;
+    border-bottom: 1px dashed #c9cde0;
+  }
+  .tracks li:last-child { border-bottom: 0; }
+  .tracks .n { color: var(--muted); font-size: .9rem; }
+  .tracks .t { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tracks .f { font-size: .8rem; font-weight: 700; color: var(--cobalt); }
+  .bar {
+    grid-column: 2 / 4;
+    height: 6px; margin-top: .45rem;
+    background: #e3e6f2; border-radius: 3px; overflow: hidden;
+  }
+  .bar i {
+    display: block; height: 100%; width: var(--to);
+    background: var(--cobalt); border-radius: 3px;
+    animation: fill 2.4s cubic-bezier(.3,.7,.3,1) both;
+    animation-delay: var(--d, 0s);
+  }
+  .bar i.ok { background: var(--done); }
+  @keyframes fill { from { width: 0; } }
+
+  /* ---------- Sections ---------- */
+  section { padding: 5rem 0 1rem; }
+  h2 {
+    font-size: clamp(1.9rem, 3.6vw, 2.6rem);
+    font-variation-settings: "wdth" 82;
+    font-weight: 800; line-height: 1.05; letter-spacing: -0.02em;
+    margin: 0 0 1.25rem;
+  }
+  h3 { font-size: 1.2rem; margin: 0 0 .35rem; font-weight: 700; }
+  p { margin: 0 0 1rem; max-width: var(--measure); }
+
+  .steps {
+    list-style: none; padding: 0; margin: 2.5rem 0 0;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem;
+    counter-reset: step;
+  }
+  .steps li { counter-increment: step; border-top: 3px solid var(--ink); padding-top: 1rem; }
+  .steps li::before {
+    content: counter(step);
+    display: block;
+    font-size: 2.75rem; font-weight: 800; line-height: 1;
+    font-variation-settings: "wdth" 75;
+    color: var(--cobalt);
+    margin-bottom: .6rem;
+  }
+  .steps p { font-size: 1rem; color: var(--muted); }
+
+  .features { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2.25rem 4rem; margin-top: 2.25rem; }
+  .features p { color: var(--muted); font-size: 1rem; }
+
+  .install { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; margin-top: 2rem; }
+  .install ol { padding-left: 1.2rem; margin: 0; }
+  .install li { margin-bottom: .5rem; max-width: 52ch; }
+  kbd {
+    font-family: inherit; font-weight: 600; font-size: .9em;
+    background: #fff; border: 1px solid #c9cde0; border-bottom-width: 2px;
+    border-radius: 4px; padding: .05em .4em;
+  }
+
+  .notice {
+    margin-top: 5rem;
+    background: var(--ink); color: #fff;
+    padding: 3.5rem 0;
+  }
+  .notice h2 { color: var(--label); }
+  .notice p { opacity: .9; }
+
+  footer { padding: 2rem 0 3rem; color: var(--muted); font-size: .95rem; }
+  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 900px) {
+    .hero-grid { grid-template-columns: 1fr; gap: 3rem; }
+    .jcard { justify-self: start; transform: rotate(1.2deg); }
+    .steps { grid-template-columns: repeat(2, 1fr); }
+    .install { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .topbar { margin-bottom: 3rem; }
+    .topbar nav a:not(:last-child) { display: none; }
+    .steps, .features { grid-template-columns: 1fr; }
+    .jcard { box-shadow: 8px 10px 0 var(--cobalt-deep); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bar i { animation: none; }
+    .cta { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="topbar">
+      <a class="brand" href="#">MediaGrab</a>
+      <nav aria-label="Main">
+        <a href="#how">How it works</a>
+        <a href="#install">Install help</a>
+        <a href="https://github.com/DelfinEryilmaz/MP3">GitHub</a>
+      </nav>
+    </div>
+
+    <div class="hero-grid">
+      <div>
+        <h1>Paste a link.<br>Keep the song.</h1>
+        <p class="lede">A free desktop app that saves YouTube audio as MP3 or video as MP4, straight to a folder on your computer.</p>
+
+        <a class="cta" id="primary-download"
+           href="https://github.com/DelfinEryilmaz/MP3/releases/latest">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg>
+          <span id="primary-label">Download MediaGrab</span>
+        </a>
+        <p class="alt" id="alt-links">
+          Also for
+          <a href="https://github.com/DelfinEryilmaz/MP3/releases/latest/download/MediaGrab-Windows-Setup.exe">Windows</a>,
+          <a href="https://github.com/DelfinEryilmaz/MP3/releases/latest/download/MediaGrab-Windows-Portable.zip">Windows portable (.zip)</a> and
+          <a href="https://github.com/DelfinEryilmaz/MP3/releases/latest/download/MediaGrab-macOS.dmg">macOS</a>.
+          No Java install needed.
+        </p>
+      </div>
+
+      <figure class="jcard" aria-label="Example download queue in MediaGrab">
+        <div class="jcard-head"><strong>Side A</strong><span>Downloads</span></div>
+        <ol class="tracks">
+          <li><span class="n">1</span><span class="t">Lecture 7: Operating Systems</span><span class="f">MP4</span>
+            <span class="bar"><i class="ok" style="--to:100%"></i></span></li>
+          <li><span class="n">2</span><span class="t">Creative Commons lo-fi mix</span><span class="f">MP3</span>
+            <span class="bar"><i style="--to:82%; --d:.25s"></i></span></li>
+          <li><span class="n">3</span><span class="t">My band's live set, 2026</span><span class="f">MP3</span>
+            <span class="bar"><i style="--to:57%; --d:.5s"></i></span></li>
+          <li><span class="n">4</span><span class="t">Public domain: Gymnopédie No. 1</span><span class="f">MP3</span>
+            <span class="bar"><i style="--to:24%; --d:.75s"></i></span></li>
+        </ol>
+      </figure>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section id="how">
+    <div class="wrap">
+      <h2>How it works</h2>
+      <p>Everything happens on your computer. There's no account and no upload, and nothing waits in a queue on someone else's server.</p>
+      <ol class="steps">
+        <li><h3>Install</h3><p>Download the installer for your system and run it. Java is built in.</p></li>
+        <li><h3>Choose a folder</h3><p>Click the gear and pick where files go. MediaGrab remembers it next time.</p></li>
+        <li><h3>Paste a link</h3><p>Copy a YouTube URL from your browser and paste it into the box.</p></li>
+        <li><h3>Pick MP3 or MP4</h3><p>The file appears in MediaGrab/MP3s or MediaGrab/MP4s inside your folder.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>What's inside</h2>
+      <div class="features">
+        <div><h3>Several downloads at once</h3><p>Each link gets its own progress bar. MediaGrab runs as many in parallel as your processor comfortably handles.</p></div>
+        <div><h3>Best available quality</h3><p>MP3s are converted at the highest quality setting, and MP4s merge the best video and audio streams.</p></div>
+        <div><h3>Keeps itself working</h3><p>YouTube changes often. MediaGrab updates its download engine, <span style="white-space:nowrap">yt-dlp</span>, every time it starts.</p></div>
+        <div><h3>A live log</h3><p>When a download fails, the log shows the reason, such as a private video or a bad link.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="wrap">
+      <h2>First launch</h2>
+      <p>MediaGrab isn't code-signed yet, so your system will ask before opening it the first time. You only have to do this once.</p>
+      <div class="install">
+        <div>
+          <h3>Windows</h3>
+          <ol>
+            <li>Run <strong>MediaGrab-Windows-Setup.exe</strong>.</li>
+            <li>If “Windows protected your PC” appears, click <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
+            <li>Open MediaGrab from the Start menu.</li>
+          </ol>
+        </div>
+        <div>
+          <h3>macOS</h3>
+          <ol>
+            <li>Open <strong>MediaGrab-macOS.dmg</strong> and drag MediaGrab into Applications.</li>
+            <li>In Applications, hold <kbd>Control</kbd>, click MediaGrab, and choose <strong>Open</strong>.</li>
+            <li>Click <strong>Open</strong> again in the dialog that appears.</li>
+          </ol>
+        </div>
+      </div>
+      <p style="margin-top:2rem">If YouTube asks you to sign in to confirm you're not a bot, export a <code>cookies.txt</code> from a browser where you're logged in to YouTube. Save it as <code>%APPDATA%\MediaGrab\cookies.txt</code> on Windows or <code>~/Library/Application Support/MediaGrab/cookies.txt</code> on macOS. Treat this file like a password.</p>
+    </div>
+  </section>
+
+  <div class="notice">
+    <div class="wrap">
+      <h2>Use it for what you're allowed to keep</h2>
+      <p>MediaGrab is meant for your own uploads, Creative Commons and public-domain material, and anything else you have permission to download. You're responsible for following copyright law and the terms of the sites you use it with.</p>
+      <p>MediaGrab bundles <a href="https://github.com/yt-dlp/yt-dlp" style="white-space:nowrap">yt-dlp</a> (Unlicense), <a href="https://ffmpeg.org">FFmpeg</a> (GPL v3) and <a href="https://www.formdev.com/flatlaf/">FlatLaf</a> (Apache 2.0). Their license texts are in the LICENSES folder of the app and the <a href="https://github.com/DelfinEryilmaz/MP3/tree/main/LICENSES">repository</a>.</p>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>MediaGrab, made by Delfin Eryılmaz.</span>
+    <a href="https://github.com/DelfinEryilmaz/MP3">Source code and releases on GitHub</a>
+  </div>
+</footer>
+
+<script>
+  // Point the main button at the installer for the visitor's OS.
+  (function () {
+    var base = "https://github.com/DelfinEryilmaz/MP3/releases/latest/download/";
+    var ua = navigator.userAgent;
+    var btn = document.getElementById("primary-download");
+    var label = document.getElementById("primary-label");
+    if (/Windows/i.test(ua)) {
+      btn.href = base + "MediaGrab-Windows-Setup.exe";
+      label.textContent = "Download for Windows";
+    } else if (/Macintosh|Mac OS X/i.test(ua) && !/iPhone|iPad/i.test(ua)) {
+      btn.href = base + "MediaGrab-macOS.dmg";
+      label.textContent = "Download for macOS";
+    } else {
+      label.textContent = "See all downloads";
+    }
+  })();
+</script>
+</body>
+</html>

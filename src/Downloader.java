@@ -3,7 +3,6 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -28,22 +27,13 @@ public class Downloader {
     }
 
     /**
-     * Resolving the binary path of the yt-dlp library according to 
-     * the operating system the computer has.
+     * Resolves the yt-dlp binary for the current OS. A writable per-user copy
+     * is used (see AppPaths) so self-updates work even when the app is
+     * installed in a read-only location such as C:\Program Files.
      */
-    public void resolveBinaryPath() throws Exception{
-        workingDir = System.getProperty("user.dir");
-        String osName = System.getProperty("os.name").toLowerCase();
-        if (osName.contains("win")) {
-            binaryPath = Paths.get(workingDir, "lib", "windows", "yt-dlp.exe");
-
-        } else if (osName.contains("mac")) {
-            binaryPath = Paths.get(workingDir, "lib", "mac", "yt-dlp_macos");
-            
-        } else {
-            System.err.println("Unsupported OS");
-            throw new Exception("Unsupported OS.");
-        }
+    public void resolveBinaryPath() throws Exception {
+        workingDir = AppPaths.appRoot().toString();
+        binaryPath = AppPaths.writableYtDlp();
     }
 
     /**
@@ -80,6 +70,11 @@ public class Downloader {
         String outputPath;
         List<String> command = new ArrayList<>();
         command.add(binaryPath.toAbsolutePath().toString());
+
+        // yt-dlp runs from the user data dir, not next to the bundled ffmpeg,
+        // so it has to be told where ffmpeg/ffprobe are.
+        command.add("--ffmpeg-location");
+        command.add(AppPaths.bundledBinDir().toAbsolutePath().toString());
 
         /*
          * ---------------------------------------------------------------------------
@@ -122,7 +117,7 @@ public class Downloader {
         // to .gitignore, and if one was committed previously, rotate/expire that
         // browser session and purge the file from git history (deleting it going
         // forward is not enough; it remains readable in old commits).
-        Path cookiesPath = Paths.get(workingDir, "lib", "www.youtube.com_cookies.txt");
+        Path cookiesPath = AppPaths.cookiesFile();
         if (cookiesPath.toFile().exists()) {
             command.add("--cookies");
             command.add(cookiesPath.toAbsolutePath().toString());
@@ -134,19 +129,11 @@ public class Downloader {
         }
 
         // --- CLIENT SELECTION ---
-        // UPDATE: switched from "web" to "android". The "web" client was getting
-        // hit with YouTube's newer bot-check behavior, where it only returns
-        // thumbnail/storyboard "image" formats instead of real audio/video
-        // streams (visible in logs as "WARNING: Only images are available for
-        // download" followed by "Requested format is not available"). The
-        // "android" client currently sidesteps that particular check for most
-        // public videos, since it doesn't go through the same web JS/PO-token
-        // flow. If this stops working in the future (YouTube changes these
-        // checks often), other values worth trying here are "tv" or "ios" --
-        // check the yt-dlp GitHub issues for "Only images are available" to see
-        // what the current recommended client is at that time.
-        command.add("--extractor-args");
-        command.add("youtube:player_client=android");
+        // No player_client is forced: yt-dlp's own default client list is
+        // maintained against YouTube's current checks, while a hardcoded
+        // client goes stale (forcing "android" started returning
+        // "No video formats found" in Dec 2026). If a specific client is ever
+        // needed again, add: --extractor-args youtube:player_client=<name>
 
         // --- REQUEST PACING ---
         // Rapid-fire / concurrent requests from the same IP are one of the more
